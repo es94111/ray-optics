@@ -15,7 +15,7 @@
  */
 
 import geometry from './geometry.js';
-import Bezier from 'bezier-js';
+import { Bezier } from 'bezier-js';
 
 /**
  * The Mouse class encapsulates the state of the mouse within the scene.
