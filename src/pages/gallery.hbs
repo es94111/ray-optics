@@ -25,6 +25,7 @@
       margin-bottom: 5px;
       display: inline-block;
       width: 270px;
+      max-width: 100%;
       text-decoration: none;
     }
 
@@ -115,7 +116,7 @@
         <a href="{{url}}" class="thumbnail example-container">
           <picture>
             <source srcset="{{url}}-thumbnail.avif" type="image/avif">
-            <img src="{{url}}-thumbnail.jpg" alt="{{title}}" class="img-rounded example-image" loading="lazy">
+            <img src="{{url}}-thumbnail.jpg" alt="{{title}}" class="rounded example-image" loading="lazy">
           </picture>
           <div class="caption">
             <p class="example-title"><span class="example-title-text">{{title}}</span>{{#if beta}}<span class="beta-badge">Beta</span>{{/if}}</p>

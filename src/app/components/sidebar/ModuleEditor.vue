@@ -185,7 +185,7 @@
         class="module-editor-move-in-btn is-highlighted"
         type="button"
         @click.stop="moveSelectedObjIn"
-        v-html="$t('simulator:sidebar.visual.moduleEditor.objects.moveIntoModule', { name: selectedMoveInLabel })"
+        v-html="moveIntoModuleHtml"
       ></button>
     </div>
     <div class="module-editor-section module-editor-settings">
@@ -228,7 +228,6 @@
 import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 import i18next from 'i18next'
 import escapeHtml from 'escape-html'
-import { parseLinks } from '../../utils/links.js'
 import * as math from 'mathjs'
 import { useSceneStore } from '../../store/scene'
 import { app } from '../../services/app'
@@ -655,9 +654,7 @@ export default {
     const noInstancesWarningHtml = computed(() => {
       const safeName = escapeHtml(String(props.moduleName ?? ''))
       const nameSpan = `<span class="module-editor-module-id">${safeName}</span>`
-      return parseLinks(
-        i18next.t('simulator:sidebar.visual.moduleEditor.noInstances', { name: nameSpan })
-      )
+      return i18next.t('simulator:sidebar.visual.moduleEditor.noInstances', { name: nameSpan })
     })
 
     const isModuleEmpty = computed(() => {
@@ -714,17 +711,18 @@ export default {
       return true
     })
 
-    const selectedMoveInLabel = computed(() => {
+    const moveIntoModuleHtml = computed(() => {
       const obj = selectedMoveInObj.value
-      const fallback = i18next.t('simulator:sidebar.visual.sceneObjects.unknownType')
-      if (!obj) return fallback
-      if (obj.name) return escapeHtml(obj.name)
       const Ctor = obj?.constructor
       const scene = app.scene
-      if (Ctor && scene && typeof Ctor.getDescription === 'function') {
-        return Ctor.getDescription(obj, scene, false) || fallback
+      let label = Ctor?.type
+      if (obj?.name) {
+        label = escapeHtml(obj.name)
+      } else if (scene && typeof Ctor?.getDescription === 'function') {
+        label = Ctor.getDescription(obj, scene, false)
       }
-      return Ctor?.type || fallback
+      const fallback = i18next.t('simulator:sidebar.visual.sceneObjects.unknownType')
+      return i18next.t('simulator:sidebar.visual.moduleEditor.objects.moveIntoModule', { name: label || fallback })
     })
 
     const moduleNames = computed(() => {
@@ -1633,7 +1631,7 @@ export default {
       hasSelection,
       activeId,
       canMoveSelectedObjIn,
-      selectedMoveInLabel,
+      moveIntoModuleHtml,
       hasModuleInstance,
       noInstancesWarningHtml,
       isModuleEmpty,

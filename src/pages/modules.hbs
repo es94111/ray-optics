@@ -31,13 +31,21 @@
       margin-bottom: 9px;
     }
 
-    .right-caption>img {
-      float: left;
-      margin-right: 9px;
+    .module-summary {
+      display: flow-root;
+      margin-inline: calc(var(--bs-gutter-x) * -0.5);
     }
 
-    .caption {
-      padding: 0px !important;
+    .collapse-btn {
+      padding: 0;
+      border: 0;
+      background: none;
+      text-decoration: none;
+    }
+
+    .collapse-btn:hover,
+    .collapse-btn:focus-visible {
+      text-decoration: underline;
     }
 
     .module-title {
@@ -76,16 +84,13 @@
       text-overflow: ellipsis;
     }
 
-    .collapse {
-      padding-top: 8px;
-    }
-
     body {
       padding-top: 1rem;
       padding-bottom: 1rem;
       padding-left: 0.5rem;
       padding-right: 0.5rem;
       font-size: 12pt;
+      line-height: 1.4286;
     }
 
     ::-webkit-scrollbar {
@@ -127,40 +132,41 @@
       <li>{{t "modules:modulesPage:description:embeddedInScene"}}</li>
     </ul>
     {{#each content}}
-    <div class="row right-caption">
+    <div class="module-summary">
       <picture>
         <source srcset="{{this.thumbnailUrl}}.avif" type="image/avif">
-        <img src="{{this.thumbnailUrl}}.jpg" alt="{{t this.titleKey}}" class="img-rounded module-image" loading="lazy">
+        <img src="{{this.thumbnailUrl}}.jpg" alt="{{t this.titleKey}}" class="rounded module-image" loading="lazy">
       </picture>
       <div class="caption">
-        <p class="module-title">{{t this.titleKey}} (<code>{{this.id}}</code>){{#if this.beta}}<span class="beta-badge">Beta</span>{{/if}}<button class="btn btn-primary import-btn" onclick="window.parent.postMessage({rayOpticsModuleName: '{{this.id}}'},'*');this.innerText='{{t "modules:modulesPage:imported"}}';this.classList.remove('btn-primary');this.classList.add('btn-success');">{{t "modules:modulesPage:import"}}</button></p>
+        <p class="module-title">{{t this.titleKey}} (<code>{{this.id}}</code>){{#if this.beta}}<span class="beta-badge">Beta</span>{{/if}}<button type="button" class="btn btn-primary import-btn" data-module-id="{{this.id}}">{{t "modules:modulesPage:import"}}</button></p>
         <p class="module-contributor">{{this.contributors}}</p>
-        <span id="module-desc">
+        <span>
           {{t this.descriptionKey blank=true}}
         </span>
-        <button class="collapse-btn btn-link" data-toggle="collapse" data-target="#details-collapse-{{this.id}}">
+        <button type="button" class="collapse-btn link-primary dropdown-toggle" data-bs-toggle="collapse" data-bs-target="#details-collapse-{{this.id}}" aria-expanded="false" aria-controls="details-collapse-{{this.id}}">
           {{t "modules:modulesPage:specification:title"}}
-          <span class="caret"></span>
         </button>
       </div>
     </div>
     <div id="details-collapse-{{this.id}}" class="collapse">
-      {{#if this.hasControlPoints}}
-      {{t "modules:modulesPage:specification:controlPointSequence"}}
-      <ol>
-        {{#each this.controlPointSequenceKeys}}
-        <li>{{t this blank=true}}</li>
-        {{/each}}
-      </ol>
-      {{/if}}
-      {{#if this.hasParameters}}
-      {{t "modules:modulesPage:specification:parameters"}}
-      <ul>
-        {{#each this.parametersKeys}}
-        <li><code>{{@key}}</code>: {{t this blank=true}}</li>
-        {{/each}}
-      </ul>
-      {{/if}}
+      <div class="pt-2">
+        {{#if this.hasControlPoints}}
+        {{t "modules:modulesPage:specification:controlPointSequence"}}
+        <ol>
+          {{#each this.controlPointSequenceKeys}}
+          <li>{{t this blank=true}}</li>
+          {{/each}}
+        </ol>
+        {{/if}}
+        {{#if this.hasParameters}}
+        {{t "modules:modulesPage:specification:parameters"}}
+        <ul>
+          {{#each this.parametersKeys}}
+          <li><code>{{@key}}</code>: {{t this blank=true}}</li>
+          {{/each}}
+        </ul>
+        {{/if}}
+      </div>
     </div>
     {{/each}}
 
@@ -171,9 +177,18 @@
     <p>{{t "modules:modulesPage:contribution:description" blank=true}}</p>
   </div>
 
-  <script src="{{thirdpartyUrl}}/jquery.min.js"></script>
-  <script src="{{thirdpartyUrl}}/bootstrap/bs3-compat.js"></script>
+  <script defer src="{{thirdpartyUrl}}/bootstrap/bootstrap.bundle.min.js"></script>
+  <template id="module-imported-label">{{t "modules:modulesPage:imported"}}</template>
   <script>
+    const importedLabel = document.getElementById('module-imported-label').content.textContent;
+    for (const button of document.querySelectorAll('.import-btn')) {
+      button.addEventListener('click', () => {
+        window.parent.postMessage({ rayOpticsModuleName: button.dataset.moduleId }, window.location.origin);
+        button.textContent = importedLabel;
+        button.classList.replace('btn-primary', 'btn-success');
+      });
+    }
+
     window.MathJax = { output: { fontPath: '{{thirdpartyUrl}}/mathjax-newcm-font' } };
   </script>
   <script id="MathJax-script" async src="{{thirdpartyUrl}}/mathjax/tex-mml-chtml.js"></script>

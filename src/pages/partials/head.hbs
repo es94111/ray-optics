@@ -30,6 +30,67 @@
 <link rel="stylesheet" href="{{thirdpartyUrl}}/bootstrap/bootstrap.min.css">
 <link rel="icon" href="{{imgUrl}}/icon.png" type="image/png">
 <style>
+  body {
+    padding-top: 72px;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    font-size: 14px;
+    line-height: 1.4286;
+  }
+
+  h1, h2, h3 {
+    margin-top: 20px;
+    margin-bottom: 10px;
+  }
+
+  h1 { font-size: 36px; }
+  h2 { font-size: 30px; }
+  h3 { font-size: 24px; }
+  p { margin-bottom: 10px; }
+
+  .site-navbar {
+    min-height: 50px;
+    max-height: 90px;
+    overflow: hidden;
+    background-color: #fff;
+  }
+
+  .site-navbar-links {
+    display: flow-root;
+  }
+
+  .container {
+    --bs-gutter-x: 30px;
+    max-width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .container { max-width: 750px; }
+    .site-navbar .brand { float: left; }
+    .site-navbar-links { float: right; }
+  }
+
+  @media (min-width: 992px) {
+    .container { max-width: 970px; }
+  }
+
+  @media (min-width: 1200px) {
+    .container { max-width: 1170px; }
+  }
+
+  .thumbnail {
+    display: block;
+    padding: 4px;
+    line-height: 1.4286;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+
+  .thumbnail .caption {
+    padding: 9px;
+    color: #333;
+  }
+
   .brand {
     font-size: 12pt;
     color: #888;
@@ -101,11 +162,6 @@
     border-bottom: 3px solid gray;
   }
 
-  body {
-    padding-top: 72px;
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-  }
 </style>
-<script defer src="{{thirdpartyUrl}}/jquery.min.js"></script>
-<script defer src="{{thirdpartyUrl}}/bootstrap/bs3-compat.js"></script>
+<script defer src="{{thirdpartyUrl}}/bootstrap/bootstrap.bundle.min.js"></script>
 <script async defer src="https://buttons.github.io/buttons.js"></script>

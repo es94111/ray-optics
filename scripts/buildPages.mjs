@@ -31,24 +31,34 @@ const __dirname = path.dirname(__filename);
 
 // Copy the third-party libraries used by the non-app pages to the /dist/thirdparty folder
 fs.mkdirSync(path.join(__dirname, '../dist/thirdparty'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, '../node_modules/jquery/dist/jquery.min.js'), path.join(__dirname, '../dist/thirdparty/jquery.min.js'));
-// Bootstrap 3's CSS (and the glyphicon font it references) is vendored directly in
-// src/pages/thirdparty rather than pulled from npm: the upstream `bootstrap` package's
-// 3.x line has unpatched XSS advisories in its Tooltip/Popover JS, which this project
-// never uses, so bootstrap.min.js is replaced with the small first-party
-// scripts/bs3-compat.js instead of being shipped at all.
 fs.mkdirSync(path.join(__dirname, '../dist/thirdparty/bootstrap'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, '../src/pages/thirdparty/bootstrap/bootstrap.min.css'), path.join(__dirname, '../dist/thirdparty/bootstrap/bootstrap.min.css'));
-fs.copyFileSync(path.join(__dirname, '../src/pages/scripts/bs3-compat.js'), path.join(__dirname, '../dist/thirdparty/bootstrap/bs3-compat.js'));
-fs.mkdirSync(path.join(__dirname, '../dist/thirdparty/fonts'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, '../src/pages/thirdparty/fonts/glyphicons-halflings-regular.woff2'), path.join(__dirname, '../dist/thirdparty/fonts/glyphicons-halflings-regular.woff2'));
-fs.mkdirSync(path.join(__dirname, '../dist/thirdparty/mathjax'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, '../node_modules/mathjax/tex-mml-chtml.js'), path.join(__dirname, '../dist/thirdparty/mathjax/tex-mml-chtml.js'));
-fs.cpSync(
-  path.join(__dirname, '../node_modules/@mathjax/mathjax-newcm-font'),
-  path.join(__dirname, '../dist/thirdparty/mathjax-newcm-font'),
-  { recursive: true }
-);
+for (const asset of ['css/bootstrap.min.css', 'css/bootstrap.min.css.map', 'js/bootstrap.bundle.min.js', 'js/bootstrap.bundle.min.js.map']) {
+  fs.copyFileSync(path.join(__dirname, '../node_modules/bootstrap/dist', asset),
+    path.join(__dirname, '../dist/thirdparty/bootstrap', path.basename(asset)));
+}
+fs.copyFileSync(path.join(__dirname, '../node_modules/bootstrap/LICENSE'), path.join(__dirname, '../dist/thirdparty/bootstrap/LICENSE'));
+
+// The combined browser bundle loads speech rules, TeX extensions, and font data on demand.
+const mathJaxAssets = [
+  'LICENSE',
+  'tex-mml-chtml.js',
+  'sre/speech-worker.js',
+  'sre/mathmaps',
+  'a11y/assistive-mml.js',
+  'input/tex/extensions'
+];
+for (const asset of mathJaxAssets) {
+  const destination = path.join(__dirname, '../dist/thirdparty/mathjax', asset);
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  fs.cpSync(path.join(__dirname, '../node_modules/mathjax', asset), destination, { recursive: true });
+}
+const mathJaxFontDist = path.join(__dirname, '../dist/thirdparty/mathjax-newcm-font');
+fs.mkdirSync(mathJaxFontDist, { recursive: true });
+for (const asset of ['chtml.js', 'chtml']) {
+  fs.cpSync(path.join(__dirname, '../node_modules/@mathjax/mathjax-newcm-font', asset),
+    path.join(mathJaxFontDist, asset), { recursive: true });
+}
+fs.copyFileSync(path.join(__dirname, '../node_modules/mathjax/LICENSE'), path.join(mathJaxFontDist, 'LICENSE'));
 
 
 
@@ -75,13 +85,14 @@ const contributors = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/co
 contributors.forEach(c => c.commits = 0);
 
 // Get Git contributors
-const logEntries = await git.raw([
+const gitLog = await git.raw([
   'log',
   '--reverse',
-  '--pretty=format:%H|%an|%ae|%aI|%s|%P'
+  '--pretty=format:%H%x00%ae%x00%aI%x00%P'
 ]);
 
-const firstEntryHash = logEntries.split('\n')[0].split('|')[0];
+const logEntries = gitLog.split('\n').map(entry => entry.split('\0'));
+const [firstEntryHash] = logEntries[0];
 
 if (firstEntryHash !== 'c3b4eea281d34fc2aee5186510cceb50cd9db2f5') {
   console.log('The repo is not completely cloned. Cannot generate contributors list.');
@@ -89,10 +100,10 @@ if (firstEntryHash !== 'c3b4eea281d34fc2aee5186510cceb50cd9db2f5') {
 }
 
 // Process git log entries
-logEntries.split('\n').forEach(entry => {
-  const [hash, name, email, date, message, parents] = entry.split('|');
+logEntries.forEach(entry => {
+  const [, email, date, parents] = entry;
 
-  if (!name || !email || !date) {
+  if (!email || !date || parents === undefined) {
     console.warn('Skipping invalid log entry:', entry);
     return;
   }
@@ -515,9 +526,9 @@ for (const lang of homeLangs) {
         } else {
           // Extract major.minor, ignoring patch version
           const packageVersion = fullPackageVersion.split('.').slice(0, 2).join('.');
-          const lastCommit = logEntries.split('\n').slice(-1)[0].split('|');
-          const commitDate = new Date(lastCommit[3]).toISOString().slice(0,10).replace(/-/g,'');
-          const commitHash = lastCommit[0].slice(0,7);
+          const [hash, , authorDate] = logEntries.at(-1);
+          const commitDate = new Date(authorDate).toISOString().slice(0,10).replace(/-/g,'');
+          const commitHash = hash.slice(0,7);
           return `${packageVersion}+${commitDate}.${commitHash}`;
         }
       })(),

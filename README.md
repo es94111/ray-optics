@@ -68,24 +68,25 @@ To contribute code, you need to have some knowledge of JavaScript and module bun
 > The following instructions are for developers. If you just want to use the web app, you can launch it directly from [here](https://phydemo.app/ray-optics/simulator/).
 > If you just want to run the project locally, please see [Run Locally](https://github.com/ricktu288/ray-optics/blob/master/run-locally/README.md).
 
-To run the web app locally for development, you need to have Node.js installed. Then, run the following commands in the terminal:
+Install Node.js 26.13.1 to use the same version as CI and the Docker build. Run these commands to start the simulator locally.
 ```bash
-git clone https://github.com/ricktu288/ray-optics.git
+git clone https://github.com/es94111/ray-optics.git
 cd ray-optics
-npm install --no-optional
+npm ci --omit=optional
 npm run start
 ```
 After that, the simulator web app should be running at `http://localhost:8080/simulator/`. Note however that some links and the "import module" window will not work because the other part of the project is not built.
 
-If you want to build the entire project, including the home pages, gallery, modules, documentation, and the node version of the simulator, you can run the following command:
+Run the full build to include the homepage, gallery, modules, documentation, and Node.js version of the simulator.
 ```bash
-npm install
+npm ci
 npm run build
 ```
 After that, the entire content for the [https://phydemo.app/ray-optics/](https://phydemo.app/ray-optics/) website will be in the `dist` folder. You can again run `npm run start` to run the simulator locally, and now all the links and the "import module" window should work.
 
-If an error occurs during the installation, some common reasons are:
-- The version of Node.js is too old. You can update Node.js to version 18 or later.
+If installation fails, check the Node.js version and the native prerequisites.
+
+- Verify the selected Node.js version with `node --version`.
 - Some system dependencies for node-canvas are missing. You can find the instructions for installing the dependencies in the [node-canvas repository](https://github.com/Automattic/node-canvas).
 
 The full build may takes about half an hour to complete due to the generation of the large numbers of images for the gallery.
