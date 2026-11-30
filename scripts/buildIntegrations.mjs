@@ -17,7 +17,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -50,10 +50,13 @@ if (isRelease) {
 
   try {
     // Get the last commit info
-    const gitLog = execSync('git log -1 --format="%H|%an|%ae|%ad"', { encoding: 'utf8' });
-    const lastCommit = gitLog.split('\n')[0].split('|');
-    commitDate = new Date(lastCommit[3]).toISOString().slice(0,10).replace(/-/g,'');
-    commitHash = lastCommit[0].slice(0,7);
+    const gitLog = execFileSync('git', ['log', '-1', '--format=%H%x00%aI'], {
+      cwd: rootDir,
+      encoding: 'utf8',
+    });
+    const [hash, authorDate] = gitLog.trimEnd().split('\0');
+    commitDate = new Date(authorDate).toISOString().slice(0,10).replace(/-/g,'');
+    commitHash = hash.slice(0,7);
   } catch (error) {
     console.warn('Could not get git commit information:', error.message);
     // Fallback to current date if git info is not available

@@ -16,13 +16,12 @@
 
 <div style="float: right; padding-bottom: 1em;">
   <div class="dropup">
-    <button class="btn btn-default dropdown-toggle" type="button" data-toggle="dropdown">
+    <button class="btn btn-sm btn-light border dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
       <span id="language">{{t "main:languageDropdown.title" language=langName}}</span>
-      <span class="caret"></span>
     </button>
-    <ul class="dropdown-menu">
+    <ul class="dropdown-menu dropdown-menu-end overflow-auto" style="max-height: 70vh;">
       {{#each supportedLangs}}
-      <li><a href="{{this.url}}">{{this.name}}<span style="color:gray">{{this.translatedFraction}}</span></a></li>
+      <li><a class="dropdown-item" href="{{this.url}}">{{this.name}}<span style="color:gray">{{this.translatedFraction}}</span></a></li>
       {{/each}}
     </ul>
   </div>

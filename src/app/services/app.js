@@ -799,9 +799,10 @@ function initAppService() {
     if (!jsonEditorService.isSynced) {
       return; // To prevent accidental data loss if the user hits back button while editing the JSON.
     }
-    if (window.location.hash.length > 70) {
+    const fragment = window.location.hash.slice(1);
+    if (fragment.length >= 70 && !fragment.startsWith('../')) {
       // The URL contains a compressed JSON scene.
-      require('json-url')('lzma').decompress(window.location.hash.substr(1)).then(json => {
+      require('json-url')('lzma').decompress(fragment).then(json => {
         scene.backgroundImage = null;
         editor.loadJSON(JSON.stringify(json));
         editor.onActionComplete();
@@ -812,9 +813,16 @@ function initAppService() {
         document.getElementById('welcome').style.display = 'none';
         updateErrorAndWarning();
       });;
-    } else if (window.location.hash.length > 1) {
+    } else if (fragment) {
       // The URL contains a link to a gallery item.
-      openSample(window.location.hash.substr(1) + ".json");
+      const samplePath = resolveGallerySamplePath(fragment);
+      if (samplePath) {
+        openSample(samplePath);
+      } else {
+        error = "openSample: " + i18next.t('simulator:appErrors.httpError');
+        document.getElementById('welcome').style.display = 'none';
+        updateErrorAndWarning();
+      }
       history.replaceState('', document.title, window.location.pathname + window.location.search);
     }
   };
@@ -822,8 +830,13 @@ function initAppService() {
   window.onpopstate();
 
   window.addEventListener('message', function (event) {
-    if (event.data && event.data.rayOpticsModuleName) {
-      importModule(event.data.rayOpticsModuleName + '.json');
+    const moduleFrame = document.getElementById('moduleIframe');
+    if (!moduleFrame || event.source !== moduleFrame.contentWindow || event.origin !== window.location.origin) {
+      return;
+    }
+    const moduleId = event.data?.rayOpticsModuleName;
+    if (isCatalogId(moduleId)) {
+      importModule(moduleId + '.json');
     }
   });
 
@@ -849,6 +862,29 @@ var xyBox_cancelContextMenu = false;
 var hasUnsavedChange = false;
 var warning = null;
 var error = null;
+
+function isCatalogId(id) {
+  return typeof id === 'string' && id.length > 0 && !/[^a-zA-Z0-9_-]/.test(id);
+}
+
+function resolveGallerySamplePath(fragment) {
+  if (isCatalogId(fragment)) {
+    return '../gallery/' + fragment + '.json';
+  }
+
+  // Existing localized pages share fragments such as ../tw/gallery/convex-lens.
+  const localizedSample = /^\.\.\/([a-zA-Z0-9_-]+)\/gallery\/([^/]+)$/.exec(fragment);
+  if (!localizedSample) {
+    return null;
+  }
+
+  const [, directory, id] = localizedSample;
+  const route = '/' + directory;
+  const isLocaleRoute = Object.entries(window.localeData).some(([language, locale]) =>
+    (locale.route ?? '/' + language) === route
+  );
+  return isLocaleRoute && isCatalogId(id) ? '..' + route + '/gallery/' + id + '.json' : null;
+}
 
 
 function resetDropdownButtons() {
@@ -1031,9 +1067,9 @@ function updateErrorAndWarning() {
   });
 }
 
-function openSample(name) {
+function openSample(path) {
   var client = new XMLHttpRequest();
-  client.open('GET', '../gallery/' + name);
+  client.open('GET', path);
   client.onload = function () {
     if (client.status >= 300) {
       error = "openSample: " + i18next.t('simulator:appErrors.httpStatusError', { status: client.status });

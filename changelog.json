@@ -1,6 +1,26 @@
 {
-  "currentVersion": "1.7.2",
+  "currentVersion": "1.7.3",
   "releases": [
+    {
+      "version": "1.7.3",
+      "date": "2026-11-30",
+      "title": "修正模組匯入安全與發布流程",
+      "type": "fixed",
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "驗證模組目錄訊息的來源與項目識別碼，並修正模組編輯器處理使用者輸入文字的方式。"
+        },
+        {
+          "tag": "improved",
+          "text": "讓測試、容器與發行使用可核對的建置版本，並以鎖定檔安裝發行所需套件。"
+        },
+        {
+          "tag": "improved",
+          "text": "將靜態頁面的 Bootstrap 更新至 5.3.9，修復首頁輪播控制與 MathJax 輔助語音，並在發行標籤上建置對應的容器映像。"
+        }
+      ]
+    },
     {
       "version": "1.7.2",
       "date": "2026-11-30",
