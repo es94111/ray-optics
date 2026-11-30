@@ -93,34 +93,3 @@ jobs:
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-results.sarif
-
-      - name: Install Zeabur CLI
-        if: github.ref == 'refs/heads/master'
-        run: |
-          cli="$RUNNER_TEMP/zeabur"
-          curl --fail --location --silent --show-error --retry 3 \
-            --output "$cli" \
-            https://github.com/zeabur/cli/releases/download/v0.24.0/zeabur_0.24.0_linux_amd64
-          printf '%s  %s\n' d081165c4aaf06d496fad5663f465b2fa7670d9b4e1fbe990e0bceeff54a97e3 "$cli" | sha256sum --check
-          chmod 0755 "$cli"
-
-      - name: Redeploy on Zeabur
-        # Only master pushes update the `latest` tag, and Zeabur's dashboard/CLI
-        # "restart" reuses the node's cached image instead of re-pulling `latest`.
-        # This service is a prebuilt
-        # (Docker image) service with no GitHub repo bound, so `service redeploy`
-        # (in-place redeploy) is rejected — `service update tag` is the
-        # supported way to force a fresh pull for image-based services.
-        if: github.ref == 'refs/heads/master'
-        env:
-          ZEABUR_TOKEN: ${{ secrets.ZEABUR_TOKEN }}
-        run: |
-          if [ -z "$ZEABUR_TOKEN" ]; then
-            echo "::error::Set ZEABUR_TOKEN to a Zeabur access token with deployment permissions."
-            exit 1
-          fi
-          "$RUNNER_TEMP/zeabur" service update tag \
-            --id 6a523e43723d6cf6efaf71ea \
-            --env-id 6a523e34104975fcb4676271 \
-            --tag latest \
-            -y -i=false
