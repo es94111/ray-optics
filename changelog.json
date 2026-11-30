@@ -1,6 +1,18 @@
 {
-  "currentVersion": "1.7.3",
+  "currentVersion": "1.7.4",
   "releases": [
+    {
+      "version": "1.7.4",
+      "date": "2026-12-01",
+      "title": "移除已停用的 Zeabur 部署",
+      "type": "fixed",
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "移除已停用的 Zeabur 部署步驟，發行流程完成 Docker Hub 推送、映像掃描及 GitHub Release。"
+        }
+      ]
+    },
     {
       "version": "1.7.3",
       "date": "2026-11-30",
