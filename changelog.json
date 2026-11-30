@@ -1,6 +1,22 @@
 {
-  "currentVersion": "1.7.1",
+  "currentVersion": "1.7.2",
   "releases": [
+    {
+      "version": "1.7.2",
+      "date": "2026-11-30",
+      "title": "更新相依套件並修補已知漏洞",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "improved",
+          "text": "更新 webpack、Vue、i18next 等相依套件，並修補 glob 與 minimatch 的已知漏洞。"
+        },
+        {
+          "tag": "improved",
+          "text": "修正滑鼠操作使用的 Bézier 曲線套件匯入方式，並驗證既有光學場景。"
+        }
+      ]
+    },
     {
       "version": "1.7.1",
       "date": "2026-11-06",
