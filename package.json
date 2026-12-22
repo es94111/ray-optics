@@ -67,8 +67,10 @@
     "build-integrations:release": "npm run build-node && node ./scripts/buildIntegrations.mjs --release",
     "build-docs": "jsdoc -c jsdoc.json",
     "start": "webpack serve --open simulator/ --mode=development",
-    "build": "npm run build-pages && npm run build-scenes && npm run build-node && npm run build-images && npm run build-app && npm run build-docs",
-    "build:release": "npm run build-pages:release && npm run build-scenes && npm run build-node && npm run build-images && npm run build-app && npm run build-docs",
+    "build-site": "npm run build-pages && npm run build-scenes && npm run build-node && npm run build-app && npm run build-docs",
+    "build-site:release": "npm run build-pages:release && npm run build-scenes && npm run build-node && npm run build-app && npm run build-docs",
+    "build": "npm run build-site && npm run build-images",
+    "build:release": "npm run build-site:release && npm run build-images",
     "add-to-gallery": "node ./scripts/addToGallery.mjs",
     "add-to-modules": "node ./scripts/addToModules.mjs",
     "sort-translations": "node ./scripts/sortTranslations.mjs"

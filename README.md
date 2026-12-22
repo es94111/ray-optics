@@ -91,6 +91,14 @@ If installation fails, check the Node.js version and the native prerequisites.
 
 The full build may takes about half an hour to complete due to the generation of the large numbers of images for the gallery.
 
+### Docker
+
+The [Docker image](https://hub.docker.com/r/es94111/ray-optics) contains the full website and supports `linux/amd64` and `linux/arm64`.
+```bash
+docker run --rm -p 8080:80 es94111/ray-optics:latest
+```
+After that, the website should be running at `http://localhost:8080/`.
+
 ## Project structure
 
 - `src` contains the source code for the project.

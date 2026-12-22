@@ -195,8 +195,12 @@ function exportImageFromCropBox(cropBox, filename, skipLight, callback) {
     ctxFinal.drawImage(canvasLight, 0, 0);
     ctxFinal.drawImage(canvasAboveLight, 0, 0);
 
+    // Pass the raw pixels to sharp instead of going through a PNG. The background fill makes every pixel opaque, so the output is the same and the PNG encoding time is saved.
+    const { width, height } = canvasFinal;
+    const image = sharp(ctxFinal.getImageData(0, 0, width, height).data, { raw: { width, height, channels: 4 } });
+
     // Save the final image as avif
-    sharp(canvasFinal.toBuffer())
+    image.clone()
       .avif()
       .toFile(filename + '.avif', (err, info) => {
         if (err) {
@@ -204,8 +208,8 @@ function exportImageFromCropBox(cropBox, filename, skipLight, callback) {
         }
 
         // Also save the final image as jpg for compatibility, but reduce the size of the image to 50%
-        sharp(canvasFinal.toBuffer())
-          .resize(Math.round(canvasFinal.width / 2), Math.round(canvasFinal.height / 2))
+        image.clone()
+          .resize(Math.round(width / 2), Math.round(height / 2))
           .jpeg({ quality: 50 })
           .toFile(filename + '.jpg', (err, info) => {
             if (err) {
