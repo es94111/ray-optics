@@ -2,5 +2,6 @@ services:
   ray-optics:
     image: es94111/ray-optics:latest
     restart: unless-stopped
+    stop_grace_period: 30s
     ports:
       - "8080:80"

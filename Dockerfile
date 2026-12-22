@@ -69,14 +69,34 @@ COPY --from=images /app/dist /website
 COPY --from=release-build /app/dist /website
 COPY --from=release-build /app/dist-integrations /integrations
 
+# ---- Web server -------------------------------------------------------------
+# Install the current versions of the libraries that nginx needs in an empty root
+# file system. Vulnerability scanners read its package database, so add the entry
+# of nginx, which is copied from the base image and updated by Dependabot.
+FROM nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS webserver
+RUN apk add --no-cache --no-scripts --initdb --root /rootfs \
+        --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
+        alpine-release \
+        libssl3 \
+        pcre2 \
+        zlib \
+    && awk 'BEGIN { RS = ""; ORS = "\n\n" } /(^|\n)P:nginx\n/' /lib/apk/db/installed >> /rootfs/lib/apk/db/installed \
+    && install -d -o 65532 -g 65532 /rootfs/run /rootfs/var/cache/nginx
+
 # ---- Runtime stage ----------------------------------------------------------
-FROM nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runtime
+# No shell, package manager or other tools, and no root user.
+FROM scratch AS runtime
 
-# Pull in Alpine security updates released after the base image was built.
-RUN apk update && apk upgrade --no-cache
-
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=webserver /rootfs /
+COPY --from=webserver /usr/sbin/nginx /usr/sbin/nginx
+COPY --from=webserver /etc/nginx/mime.types /etc/nginx/mime.types
+COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY --link --from=images /app/dist /usr/share/nginx/html
 COPY --link --from=site /app/dist /usr/share/nginx/html
 
+USER 65532:65532
 EXPOSE 80
+
+# SIGQUIT lets nginx finish the open requests. SIGTERM would drop them.
+STOPSIGNAL SIGQUIT
+ENTRYPOINT ["/usr/sbin/nginx", "-e", "/dev/stderr"]
