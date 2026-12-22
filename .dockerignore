@@ -1,7 +1,27 @@
+# .git stays in the build context because buildPages.mjs reads the history. The
+# Dockerfile only mounts it for that command, so it never enters a layer.
+
+# Build output
 node_modules
 dist
 dist-node
 dist-integrations
-.vscode
+
+# Local files and possible secrets
 .claude
-npm-debug.log
+.hintrc
+.vscode
+**/.DS_Store
+**/.env*
+**/*.log
+
+# Not used by the build
+.dockerignore
+.github
+Dockerfile
+ai-tools
+docker-compose.yml
+docker/smoke-test.sh
+run-locally
+test
+**/*.md

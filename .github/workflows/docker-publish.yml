@@ -10,6 +10,9 @@ on:
     tags:
       - 'v*'
       - 'lab-v*'
+  # Rebuild "latest" every week to pick up Alpine security updates.
+  schedule:
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: read
@@ -106,18 +109,22 @@ jobs:
           # Other runs can't read a cache saved by a tag, so don't save one.
           cache-to: ${{ github.ref_type != 'tag' && 'type=gha,mode=max,ignore-error=true' || '' }}
           # Always install the current Alpine security updates.
-          no-cache-filters: runtime
+          no-cache-filters: webserver
           # Skip the provenance attestation manifests, so that the image index
           # only lists the two platforms.
           provenance: false
 
       - name: Test Docker image
+        id: test
         run: docker/smoke-test.sh "$BUILD_IMAGE@$DIGEST" linux/amd64 linux/arm64
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
 
+      # A high or critical vulnerability fails the job, also when there is no fix
+      # yet, so the image doesn't get its tags. The second scan and the uploads
+      # still run to report everything at once.
       - name: Scan amd64 image for vulnerabilities
-        if: github.event_name != 'pull_request'
+        id: scan-amd64
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           TRIVY_PLATFORM: linux/amd64
@@ -128,10 +135,12 @@ jobs:
           format: sarif
           output: trivy-amd64.sarif
           severity: CRITICAL,HIGH
-          exit-code: '0'
+          limit-severities-for-sarif: true
+          exit-code: '1'
 
       - name: Scan arm64 image for vulnerabilities
-        if: github.event_name != 'pull_request'
+        id: scan-arm64
+        if: ${{ !cancelled() && steps.test.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           TRIVY_PLATFORM: linux/arm64
@@ -141,18 +150,23 @@ jobs:
           format: sarif
           output: trivy-arm64.sarif
           severity: CRITICAL,HIGH
-          exit-code: '0'
+          limit-severities-for-sarif: true
+          exit-code: '1'
+
+      - name: Show the vulnerabilities
+        if: ${{ failure() && steps.test.outcome == 'success' }}
+        run: jq --raw-output '.runs[].results[] | "\(.message.text)\n"' trivy-*.sarif
 
       # The amd64 results keep the default category, so that they continue the
       # existing scan history.
       - name: Upload amd64 scan results to the Security tab
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.scan-amd64.outcome != 'skipped' && github.event_name != 'pull_request' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-amd64.sarif
 
       - name: Upload arm64 scan results to the Security tab
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && steps.scan-arm64.outcome != 'skipped' && github.event_name != 'pull_request' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-arm64.sarif
