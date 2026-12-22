@@ -1,6 +1,9 @@
 name: Build and publish Docker image
 
 on:
+  pull_request:
+    branches:
+      - master
   push:
     branches:
       - master
@@ -8,8 +11,19 @@ on:
       - 'v*'
       - 'lab-v*'
 
+permissions:
+  contents: read
+
+# Stop outdated runs, so that an older commit can't overwrite "latest" after a
+# newer one. Every tag has its own group and is never stopped by another push.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   IMAGE_NAME: ${{ github.repository }}
+  # Pull requests push to a registry that only exists during the job.
+  BUILD_IMAGE: ${{ github.event_name == 'pull_request' && 'localhost:5000/ray-optics' || github.repository }}
 
 jobs:
   test:
@@ -18,9 +32,16 @@ jobs:
   docker:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
       security-events: write
+
+    services:
+      registry:
+        image: registry:3.1.5@sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e
+        ports:
+          - 5000:5000
 
     steps:
       - name: Checkout code
@@ -36,13 +57,24 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
+      # Only the arm64 runtime stage and its smoke test are emulated.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: tonistiigi/binfmt:qemu-v10.2.3-68@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+          platforms: arm64
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: v0.39.1
-          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+          # The host network lets BuildKit reach the registry on localhost.
+          driver-opts: |
+            image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+            network=host
 
       - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -60,36 +92,80 @@ jobs:
             type=ref,event=tag,enable=${{ startsWith(github.ref, 'refs/tags/lab-v') }}
             type=sha
 
-      - name: Build and push Docker image
+      # Push without a tag first. The tags are added once the image has been
+      # tested, so "latest" never points to an image that doesn't start.
+      - name: Build Docker image
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
+          outputs: type=image,name=${{ env.BUILD_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # Skip the provenance attestation manifest - it triggers an extra
-          # build step and multi-manifest push that this single-arch image
-          # doesn't need.
+          # Other runs can't read a cache saved by a tag, so don't save one.
+          cache-to: ${{ github.ref_type != 'tag' && 'type=gha,mode=max,ignore-error=true' || '' }}
+          # Always install the current Alpine security updates.
+          no-cache-filters: runtime
+          # Skip the provenance attestation manifests, so that the image index
+          # only lists the two platforms.
           provenance: false
 
-      - name: Scan image for vulnerabilities
-        id: scan
+      - name: Test Docker image
+        run: docker/smoke-test.sh "$BUILD_IMAGE@$DIGEST" linux/amd64 linux/arm64
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - name: Scan amd64 image for vulnerabilities
+        if: github.event_name != 'pull_request'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/amd64
         with:
-          # Scan by digest so this is always the image that was just pushed,
-          # regardless of which tags (latest / semver / sha) applied above.
-          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+          # Scan by digest so this is always the image that was just pushed.
+          image-ref: ${{ env.BUILD_IMAGE }}@${{ steps.build.outputs.digest }}
           version: v0.76.2
           format: sarif
-          output: trivy-results.sarif
+          output: trivy-amd64.sarif
           severity: CRITICAL,HIGH
           exit-code: '0'
 
-      - name: Upload scan results to the Security tab
-        if: steps.scan.outcome == 'success'
+      - name: Scan arm64 image for vulnerabilities
+        if: github.event_name != 'pull_request'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/arm64
+        with:
+          image-ref: ${{ env.BUILD_IMAGE }}@${{ steps.build.outputs.digest }}
+          version: v0.76.2
+          format: sarif
+          output: trivy-arm64.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+
+      # The amd64 results keep the default category, so that they continue the
+      # existing scan history.
+      - name: Upload amd64 scan results to the Security tab
+        if: github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: trivy-results.sarif
+          sarif_file: trivy-amd64.sarif
+
+      - name: Upload arm64 scan results to the Security tab
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-arm64.sarif
+          category: trivy-arm64
+
+      - name: Publish image tags
+        if: github.event_name != 'pull_request'
+        run: |
+          tags=()
+          while IFS= read -r tag; do
+            tags+=(--tag "$tag")
+          done <<< "$TAGS"
+          docker buildx imagetools create "${tags[@]}" "$BUILD_IMAGE@$DIGEST"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.build.outputs.digest }}

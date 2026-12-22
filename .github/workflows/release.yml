@@ -16,55 +16,36 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history without old file contents, as in docker-publish.yml.
           fetch-depth: 0
+          filter: blob:none
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libcairo2-dev \
-            libjpeg-dev \
-            libpango1.0-dev \
-            libgif-dev \
-            build-essential \
-            g++ \
-            fonts-noto-cjk \
-            fonts-noto-cjk-extra \
-            fonts-noto-core \
-            fonts-taml \
-            fonts-lohit-taml \
-            fonts-dejavu
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          node-version: '26.15.0'
+          version: v0.39.1
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
 
-      - name: Install dependencies
-        run: npm ci
+      # Build with the same Dockerfile as the published image, so that the gallery
+      # images come from the build cache instead of being rendered again.
+      - name: Build website and integrations
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: release
+          outputs: type=local,dest=release-files
+          cache-from: type=gha
 
-      - name: Build website
-        run: npm run build:release
-
-      - name: Build integrations
-        run: npm run build-integrations:release
-
-      - name: Zip website build
+      - name: Zip release files
         run: |
-          cd dist
-          zip -r ../website-build.zip .
-          cd ..
-
-      - name: Zip integrations build
-        run: |
-          cd dist-integrations
-          zip -r ../integrations-build.zip .
-          cd ..
+          (cd release-files/website && zip -qr ../../website-build.zip .)
+          (cd release-files/integrations && zip -qr ../../integrations-build.zip .)
 
       - name: Upload release assets
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
