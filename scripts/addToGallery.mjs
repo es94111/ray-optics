@@ -164,7 +164,7 @@ if (id.length > MAX_ID_LENGTH) {
 // Prompt the user for the id of the scene, with the above title as a default. The length of the ID must not exceed 55 characters.
 console.log('Please provide the ID of the scene, which is used in the URL of the scene page. The ID is usually the title (or some shortened form) in the kebab-case format. It cannot be changed after the scene is published.');
 let idInput = await inquirer.prompt({
-  type: 'text',
+  type: 'input',
   name: 'id',
   message: "The ID of the scene:",
   default: id,
@@ -306,7 +306,7 @@ if (textLabels.length > 0) {
       }
 
       const keyPrompt = await inquirer.prompt({
-        type: 'list',
+        type: 'select',
         name: 'key',
         message: `The text "${textPreviews[index]}" appears in the following items. Which one should be used?`,
         choices: [
@@ -355,7 +355,7 @@ if (forGalleryPage) {
   // Ask the user for the category of the scene.
   console.log('Please select the category of the scene. By the current convention, if the simulation is about a general principle or commonly used optical instrument, it is placed in the category corresponding in the most important optical principle. If there is no specific optical principle, the most important principle is not listed, or if the simulation is about an application of optics, then it should be placed in the "Miscellaneous" category.');
   const categoryPrompt = await inquirer.prompt({
-    type: 'list',
+    type: 'select',
     name: 'category',
     message: "The category of the scene:",
     choices: categoryIDs.map((id) => ({ name: categoryIDToTitle[id], value: id })),
@@ -369,7 +369,7 @@ if (forGalleryPage) {
   const categoryScenes = galleryList.find((category1) => category1.id === category).content;
   const categorySceneTitles = categoryScenes.map((scene) => sceneIDToTitle[scene.id]);
   const categoryScenePrompt = await inquirer.prompt({
-    type: 'list',
+    type: 'select',
     name: 'position',
     message: "The position of the scene in the category:",
     choices: categorySceneTitles.map((title, index) => ({ name: title, value: index })),
@@ -384,7 +384,7 @@ if (forGalleryPage) {
   // Ask the name of the contributors.
   console.log('Please provide the name of the contributor(s) of the scene. The name will be displayed in the scene page as well as the About page. The name can be a pseudonym or a real name, but must be in Latin characters. If the contributor has contributed before, please use the same name. If the author has a GitHub account, it is recommended to use the GitHub username or the "name" field in the GitHub profile if it is in Latin characters. If the scene has multiple contributors, separate the names by semicolons, and should sort by the chronological order of the contributions.')
   const contributorsPrompt = await inquirer.prompt({
-    type: 'text',
+    type: 'input',
     name: 'contributors',
     message: "The name of the contributor(s):",
   });

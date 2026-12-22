@@ -20,7 +20,7 @@
  */
 
 import * as bootstrap from 'bootstrap';
-import 'bootstrap/scss/bootstrap.scss';
+import 'bootstrap/dist/css/bootstrap.min.css';
 import { Scene, Simulator, Editor, geometry, sceneObjs } from '../../core/index.js';
 import { DATA_VERSION } from '../../core/Scene.js';
 import { toDisplayY, fromDisplayY } from '../../core/displayCoords.js';

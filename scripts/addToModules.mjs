@@ -85,7 +85,7 @@ if (moduleIDsInScene.length === 1) {
     moduleID = sceneData.name;
   } else {
     const moduleIDInput = await inquirer.prompt({
-      type: 'list',
+      type: 'select',
       name: 'moduleID',
       message: "Choose the main module of the scene:",
       choices: moduleIDsInScene,
@@ -157,7 +157,7 @@ console.log('Please provide the title, description, and specificaiton of the mod
 
 const fields = [
   {
-    type: 'text',
+    type: 'input',
     name: 'title',
     message: 'Title of the module:',
     default: moduleID.replace(/([A-Z])/g, ' $1').trim()
@@ -171,7 +171,7 @@ const fields = [
 
 for (let i = 1; i <= (sceneData.modules[moduleID].numPoints || 0); i++) {
   fields.push({
-    type: 'text',
+    type: 'input',
     name: `point${i}`,
     message: `Description of the ${i}${i === 1 ? 'st' : i === 2 ? 'nd' : i === 3 ? 'rd' : 'th'} control point:`
   });
@@ -180,7 +180,7 @@ for (let i = 1; i <= (sceneData.modules[moduleID].numPoints || 0); i++) {
 for (const param of sceneData.modules[moduleID].params) {
   const paramName = param.split('=')[0];
   fields.push({
-    type: 'text',
+    type: 'input',
     name: paramName.replace(/_/g, ''),
     message: `Description of the parameter "${paramName}":`
   });
@@ -201,7 +201,7 @@ console.log('Please provide the position of the module in the module list. The m
 const categoryModules = moduleList.find((category1) => category1.id === category).content;
 const categoryModuleTitles = categoryModules.map((module1) => moduleIDToTitle[module1.id]);
 const modulePositionInput = await inquirer.prompt({
-  type: 'list',
+  type: 'select',
   name: 'position',
   message: 'The position of the module in the module list:',
   choices: categoryModuleTitles.map((title, index) => ({name: title, value: index})),
@@ -215,7 +215,7 @@ const positionID = categoryModules[position].id;
 // Ask the name of the contributors.
 console.log('Please provide the name of the contributor(s) of the module. The name will be displayed in the module list as well as the About page. The name can be a pseudonym or a real name, but must be in Latin characters. If the contributor has contributed before, please use the same name. If the author has a GitHub account, it is recommended to use the GitHub username or the "name" field in the GitHub profile if it is in Latin characters. If the module has multiple contributors, separate the names by semicolons, and should sort by the chronological order of the contributions. If a dependency is used, the name of the contributor(s) of the dependency should only be included if the dependency is not in the module list.');
 const contributorsPrompt = await inquirer.prompt({
-  type: 'text',
+  type: 'input',
   name: 'contributors',
   message: "The name of the contributor(s):",
 });

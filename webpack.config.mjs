@@ -18,6 +18,7 @@ import path from 'path';
 import fs from 'fs';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import CopyWebpackPlugin from 'copy-webpack-plugin';
+import MinimizerPlugin from 'minimizer-webpack-plugin';
 import buildInlineLocaleData from './scripts/buildInlineLocaleData.mjs';
 import { VueLoaderPlugin } from 'vue-loader';
 
@@ -34,6 +35,16 @@ export default (env, argv) => {
         return `${filepath}/[name][ext]`;
       },
     },
+    optimization: {
+      // Terser, because the minifier built into webpack 5.114 writes invalid JavaScript
+      // for some of the Ace editor's worker files.
+      minimizer: [
+        new MinimizerPlugin({
+          minify: MinimizerPlugin.terserMinify,
+          minimizerOptions: { compress: { passes: 2 } },
+        }),
+      ],
+    },
     module: {
       rules: [
         {
@@ -45,12 +56,9 @@ export default (env, argv) => {
           use: ['html-loader'],
         },
         {
-          test: /\.(scss)$/,
-          use: ['style-loader', 'css-loader', 'sass-loader'],
-        },
-        {
           test: /\.css$/,
-          use: ['style-loader', 'css-loader'],
+          // CSS source maps would be bundled into main.js, so only use them in development.
+          use: ['style-loader', { loader: 'css-loader', options: { sourceMap: !isProduction } }],
         },
         {
           test: /\.(png|jpe?g|gif|svg|eot|ttf|woff|woff2)$/i,
