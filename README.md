@@ -68,7 +68,7 @@ To contribute code, you need to have some knowledge of JavaScript and module bun
 > The following instructions are for developers. If you just want to use the web app, you can launch it directly from [here](https://phydemo.app/ray-optics/simulator/).
 > If you just want to run the project locally, please see [Run Locally](https://github.com/ricktu288/ray-optics/blob/master/run-locally/README.md).
 
-Install Node.js 26.13.1 to use the same version as CI and the Docker build. Run these commands to start the simulator locally.
+Install Node.js 26.15.0 to use the same version as CI and the Docker build. Run these commands to start the simulator locally.
 ```bash
 git clone https://github.com/es94111/ray-optics.git
 cd ray-optics
