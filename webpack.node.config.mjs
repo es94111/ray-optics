@@ -15,6 +15,7 @@
  */
 
 import path from 'path';
+import MinimizerPlugin from 'minimizer-webpack-plugin';
 
 export default (env, argv) => {
   // Always use production mode for Node.js build
@@ -35,6 +36,13 @@ export default (env, argv) => {
     optimization: {
       // Ensure a single output file
       minimize: true,
+      // Same minifier as in webpack.config.mjs, which explains the choice.
+      minimizer: [
+        new MinimizerPlugin({
+          minify: MinimizerPlugin.terserMinify,
+          minimizerOptions: { compress: { passes: 2 } },
+        }),
+      ],
       runtimeChunk: false,
       splitChunks: false
     },
@@ -43,14 +51,6 @@ export default (env, argv) => {
         {
           test: /\.html$/,
           use: ['html-loader']
-        },
-        {
-          test: /\.(scss)$/,
-          use: [
-            'style-loader',
-            'css-loader',
-            'sass-loader',
-          ],
         },
         {
           test: /\.css$/,
